@@ -1,0 +1,55 @@
+version: "3.8"
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      - MYSQL_ROOT_PASSWORD=yourpassword
+      - MYSQL_DATABASE=sareedb
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./backend/db_setup.sql:/docker-entrypoint-initdb.d/db_setup.sql
+    ports:
+      - "3306:3306"
+    networks:
+      - saree-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-pyourpassword"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+    restart: always
+
+  backend:
+    build: ./backend
+    ports:
+      - "5000:5000"
+    environment:
+      - MYSQL_HOST=mysql
+      - MYSQL_USER=root
+      - MYSQL_PASSWORD=yourpassword
+      - MYSQL_DB=sareedb
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - saree-net
+    restart: always
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:5000"
+    depends_on:
+      - backend
+    networks:
+      - saree-net
+    restart: always
+
+volumes:
+  mysql-data:
+
+networks:
+  saree-net:
+    driver: bridge
+
